@@ -16,7 +16,7 @@
         "uri": {
           "type": "string",
           "format": "at-uri",
-          "description": "A catalog record for the work, if one exists (for example a Bookhive catalogBook or a gamesgamesgamesgames game record)."
+          "description": "A catalog record for the work, if one exists (for example a Bookhive catalogBook or a Pentaract games.gamesgamesgamesgames.game record)."
         },
         "identifiers": {
           "type": "array",

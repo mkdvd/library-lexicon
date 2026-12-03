@@ -1,7 +1,7 @@
 # Proposal: `community.lexicon.library.item`, a shared media library record
 
 A draft lexicon for a shared record of what people read, play, watch, and
-listen to. Started by postgame (games) in December 2026, for discussion with
+listen to. Started by Postgame (games) in December 2026, for discussion with
 other ATProto media apps and the Lexicon Community.
 
 - Schemas: [`community.lexicon.library.item`](community/lexicon/library/item.json),
@@ -13,7 +13,7 @@ other ATProto media apps and the Lexicon Community.
 ## The problem
 
 Several ATProto apps track what people read, play, and watch: Bookhive (books),
-Popfeed (books, films, TV, games, and more), postgame (games), and others. Each
+Popfeed (books, films, TV, games, and more), Postgame (games), and others. Each
 one stores "I'm reading this" or "I finished this" in its own namespace, with
 its own status words. So your reading list on one app is invisible to the
 next, and every new app has to learn every older app's format before it can
@@ -21,7 +21,7 @@ show anything.
 
 The records are already close to each other:
 
-| | Bookhive `buzz.bookhive.book` | Popfeed `social.popfeed.feed.listItem` | postgame `at.postgame.game` |
+| | Bookhive `buzz.bookhive.book` | Popfeed `social.popfeed.feed.listItem` | Postgame `at.postgame.game` |
 |---|---|---|---|
 | Status | `wantToRead`, `reading`, `finished`, `abandoned` (tokens) | `#backlog`, `#in_progress`, `#finished`, `#abandoned` on each item, plus the list's `listType` | `wishlisted`, `backlogged`, `playing`, `played` (+ how it ended) |
 | Rating | `stars` 1–10 | `rating` | `rating` 1–10 |
@@ -63,10 +63,29 @@ So why not adopt Popfeed's records as they are?
 None of this is a criticism of Popfeed's design for Popfeed. We'd like Popfeed
 in the working group, and the field names here borrow from it where they can.
 
+**The Pentaract is the shared catalog for games.** The Pentaract
+([gamesgamesgamesgames.games](https://gamesgamesgamesgames.games),
+[lexicons](https://github.com/gamesgamesgamesgamesgames/lexicon)) is the
+AppView for the `games.gamesgamesgamesgames.*` lexicons, an open standard
+for describing games on ATProto. Cartridge is one app built on it. Where
+Popfeed's records are about the person, the Pentaract's are mostly about the
+work, so it complements this proposal more than it overlaps:
+
+| Pentaract record | What it is | How it relates to this proposal |
+|---|---|---|
+| `games.gamesgamesgamesgames.game` | catalog record for a game, with `externalIds` (IGDB, Steam, GOG, Epic, itch.io, PlayStation, Xbox, Nintendo eShop…) | the natural `subject.uri` for a `videoGame`; its `externalIds` map onto `subject.identifiers` |
+| `actor.game` | "I own this game on this platform", optionally with signatures from the store that verified it | a richer, verifiable form of `owned`; the library item says where you are with a game, `actor.game` proves you have it |
+| `actor.stats` | playtime, last played, achievements from a store | store-synced data this proposal leaves out on purpose (see below); stays in the Pentaract |
+| `feed.list` / `feed.listItem` | named game lists; each item points at a list and a game | another starting point for shared lists, and already split from status the way we propose |
+| `graph.like` | like of a game record | a likes record that doesn't need a strongRef |
+
+What the Pentaract doesn't have is a play status: wishlisted, playing,
+finished, dropped. That's the part this record would add for games, and
+we'd want it to sit next to the Pentaract's records cleanly rather than
+duplicate them (see questions 2 and 9).
+
 Other collection-style records, for reference:
 
-- **Cartridge** (`games.gamesgamesgamesgames.feed.list` / `feed.listItem`):
-  game lists with a name, description, and catalog game URIs.
 - **Semble** (`network.cosmik.collection` / `collectionLink`): collections of
   saved links and notes, with collaborators and a record for each addition,
   a good model if shared lists come later.
@@ -87,7 +106,7 @@ A shared library record belongs to the person, not to whichever app wrote it.
   across books, games, and films, or a profile showing what you're reading and
   playing, without a separate adapter for each app.
 - **Less translation code.** Apps that already read each other's records
-  (postgame reads Popfeed's, Cartridge reads Popfeed reviews) can drop those
+  (Postgame reads Popfeed's, Cartridge reads Popfeed reviews) can drop those
   adapters.
 - **Better aggregate data for everyone.** Trending, "who's reading this", and
   recommendations can count entries from every app that writes the record, not
@@ -104,7 +123,7 @@ A shared library record belongs to the person, not to whichever app wrote it.
 |---|---|---|
 | `subject` | required | the work: `type` (book, videoGame, movie…), `title`, optional catalog `uri`, `identifiers[]` of `{scheme, value}`, plus `byline`, `year`, and `coverUrl` for display |
 | `status` | required | `#wishlisted`, `#planned`, `#inProgress`, `#paused`, `#finished`, `#abandoned` (open set) |
-| `rating` | | integer 1–10, 10 best (half stars × 2, as Bookhive and postgame already do) |
+| `rating` | | integer 1–10, 10 best (half stars × 2, as Bookhive and Postgame already do) |
 | `startedAt`, `finishedAt` | | the current or most recent run |
 | `progress` | | `unit` (page, chapter, episode, track, minute), `current`, `total`, `percent`, `updatedAt` |
 | `owned` | | has a copy; omitted when unknown |
@@ -119,7 +138,7 @@ nothing.
 
 How existing apps map onto it:
 
-| This proposal | Bookhive | Popfeed | postgame |
+| This proposal | Bookhive | Popfeed | Postgame |
 |---|---|---|---|
 | `wishlisted` | – | – | `wishlisted` |
 | `planned` | `wantToRead` | `#backlog` | `backlogged` |
@@ -209,12 +228,12 @@ so another app can match and draw the item without a lookup.
 | | Why |
 |---|---|
 | Reviews and notes | Longer text with its own replies, likes, and moderation; better as its own record that points at the work or the library item. |
-| Lists and shelves | A separate record. Popfeed's `feed.list`, which Bookhive already writes, is the obvious starting point for a follow-up proposal: its list items could point at a `subject` or a library item instead of carrying their own status. |
-| Likes / favourites | `community.lexicon.interaction.like` exists, but takes a strongRef, so it can only like works that have a catalog record. |
-| Media-specific detail | e.g. postgame's "mastered" and "retired" endings, or a game being "ongoing" with no finish line. These stay in each app's own namespace (see question 5). |
-| Playtime, achievements, store ownership | Synced data from stores, not something a person states. |
+| Lists and shelves | A separate record. Popfeed's `feed.list`, which Bookhive already writes, is the obvious starting point for a follow-up proposal: its list items could point at a `subject` or a library item instead of carrying their own status. The Pentaract's `feed.list` / `feed.listItem` already keep lists apart from status, for games. |
+| Likes / favourites | `community.lexicon.interaction.like` exists, but takes a strongRef, so it can only like works that have a catalog record. For games, the Pentaract's `graph.like` already covers this. |
+| Media-specific detail | e.g. Postgame's "mastered" and "retired" endings, or a game being "ongoing" with no finish line. These stay in each app's own namespace (see question 5). |
+| Playtime, achievements, store ownership | Synced data from stores, not something a person states. For games, the Pentaract's `actor.stats` and `actor.game` already hold it, with store signatures. |
 
-## Questions for the community
+## Open questions
 
 1. **Is `wishlisted` worth keeping apart from `planned`?** Games and physical
    books have a real "want to buy" versus "have it, haven't started". Bookhive
@@ -225,14 +244,15 @@ so another app can match and draw the item without a lookup.
    `musicbrainzReleaseGroup`, boardGame → `boardGameGeek`. Books are the hard
    one: ISBNs are per edition, so a paperback and an ebook would get two
    records. `openLibraryWork` is per work but fewer apps have it. Which should
-   books use?
+   books use? And should games key on `igdb`, or on the Pentaract game record,
+   which carries IGDB and every store ID at once?
 3. **One record or one per type?** One `library.item` with `subject.type` keeps
    cross-media apps simple and lets a profile show "everything I finished this
    year". Per-type records (`library.book`, `library.game`) would allow
    type-specific fields. We lean towards one record.
 4. **Tokens or plain strings for status?** This draft uses tokens, like
    `community.lexicon.calendar.rsvp` and Bookhive. Plain strings (`"finished"`)
-   are shorter and are what postgame writes today; Popfeed sits in between,
+   are shorter and are what Postgame writes today; Popfeed sits in between,
    with short local refs (`"#finished"`).
 5. **App-specific detail.** Can an app add its own fields to the record (say
    `at.postgame.outcome: "mastered"`), or should it keep them in a separate
@@ -248,11 +268,20 @@ so another app can match and draw the item without a lookup.
    record, than to start from this draft? What would Popfeed and Bookhive
    need for either path to be worth the switch?
 
+9. **How should this fit with the Pentaract?** For games, should the
+   library item always set `subject.uri` to a `games.gamesgamesgamesgames.game`
+   record when one exists? Should `owned` defer to `actor.game` (a reader
+   treats a verified ownership record as `owned: true`)? Should the identifier
+   schemes adopt the Pentaract's `externalIds` names (`epicGames`, `itchIo`,
+   `playStation`, `xbox`, `nintendoEshop`…) so the two map one-to-one? Or would
+   the Pentaract rather host the games status record in its own namespace,
+   with this proposal covering other media?
+
 ## What we're asking for
 
 - Feedback on the shape, especially from people building book, film, music,
-  and board game apps.
+  and gaming apps.
 - A TSC member willing to sponsor a working group, and one or two people to
-  join it. We'd love Bookhive and Popfeed in the room.
-- postgame will read and write this record if it's adopted, moving off
+  join it. We'd love Bookhive, Popfeed, and the Pentaract in the room.
+- Postgame will read and write this record if it's adopted, moving off
   `at.postgame.game` with a one-time migration.
