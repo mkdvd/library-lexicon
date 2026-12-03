@@ -1,0 +1,99 @@
+{
+  "lexicon": 1,
+  "id": "community.lexicon.library.defs",
+  "defs": {
+    "subject": {
+      "type": "object",
+      "description": "The work a library item is about: a book, game, film, show, album, and so on. Identified by a catalog record and/or external identifiers. Writers SHOULD fill every identifier they know, so that apps keyed on different catalogs can still match the same work. title, byline, year, and coverUrl are copies so readers can render the item without a lookup.",
+      "required": ["type", "title"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "What kind of work this is. Readers SHOULD skip, not reject, items of a type they don't handle.",
+          "knownValues": ["book", "videoGame", "movie", "tvShow", "album", "podcast", "boardGame", "comic"]
+        },
+        "uri": {
+          "type": "string",
+          "format": "at-uri",
+          "description": "A catalog record for the work, if one exists (for example a Bookhive catalogBook or a gamesgamesgamesgames game record)."
+        },
+        "identifiers": {
+          "type": "array",
+          "maxLength": 32,
+          "items": { "type": "ref", "ref": "#identifier" }
+        },
+        "title": { "type": "string", "maxLength": 1024, "maxGraphemes": 256 },
+        "byline": {
+          "type": "string",
+          "maxLength": 1024,
+          "maxGraphemes": 256,
+          "description": "Who made it, for display: author(s), studio, director, artist."
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "Release or publication year, for display and disambiguation."
+        },
+        "coverUrl": { "type": "string", "format": "uri" }
+      }
+    },
+    "identifier": {
+      "type": "object",
+      "description": "One external identifier for a work.",
+      "required": ["scheme", "value"],
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Which ID system the value belongs to. Open set; use lowerCamelCase for new schemes.",
+          "knownValues": [
+            "isbn10", "isbn13", "openLibraryWork", "goodreads",
+            "igdb", "steam", "gog",
+            "tmdbMovie", "tmdbTv", "imdb", "tvdb",
+            "musicbrainzReleaseGroup", "discogsMaster",
+            "boardGameGeek",
+            "url"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "The ID as a string, even when the source uses numbers."
+        }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "description": "How far through the work the actor is.",
+      "required": ["updatedAt"],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "What current and total count.",
+          "knownValues": ["page", "chapter", "episode", "track", "minute"]
+        },
+        "current": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 1 },
+        "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "updatedAt": { "type": "string", "format": "datetime" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "description": "An earlier time through the work (a reread, rewatch, or replay).",
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "How that run ended.",
+          "knownValues": ["community.lexicon.library.item#finished", "community.lexicon.library.item#abandoned"]
+        },
+        "startedAt": { "type": "string", "format": "datetime" },
+        "finishedAt": { "type": "string", "format": "datetime" }
+      }
+    }
+  }
+}

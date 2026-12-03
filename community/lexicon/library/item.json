@@ -1,0 +1,92 @@
+{
+  "lexicon": 1,
+  "id": "community.lexicon.library.item",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A work in the actor's library (a book, game, film, show, album…) and where they are with it. One record per actor per work. See the key rules in the documentation so that writes from different apps land on the same record.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["subject", "status", "createdAt"],
+        "properties": {
+          "subject": { "type": "ref", "ref": "community.lexicon.library.defs#subject" },
+          "status": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Where the actor is with the work. Writers MUST keep a value they don't recognise when editing a record. Readers SHOULD show an unknown value as 'in library'.",
+            "knownValues": [
+              "community.lexicon.library.item#wishlisted",
+              "community.lexicon.library.item#planned",
+              "community.lexicon.library.item#inProgress",
+              "community.lexicon.library.item#paused",
+              "community.lexicon.library.item#finished",
+              "community.lexicon.library.item#abandoned"
+            ]
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "10 is best. Five-star interfaces with half stars store stars × 2."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the current or most recent run started."
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the most recent run ended, whether finished or abandoned."
+          },
+          "progress": { "type": "ref", "ref": "community.lexicon.library.defs#progress" },
+          "owned": {
+            "type": "boolean",
+            "description": "Whether the actor owns a copy. Omitted when they haven't said."
+          },
+          "history": {
+            "type": "array",
+            "maxLength": 50,
+            "description": "Earlier runs, most recent first. The current run lives in startedAt / finishedAt, not here.",
+            "items": { "type": "ref", "ref": "community.lexicon.library.defs#run" }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the work was added to the library."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When status last changed. Not bumped by other edits (rating, progress), so feeds can use it for 'started' and 'finished' events."
+          }
+        }
+      }
+    },
+    "wishlisted": {
+      "type": "token",
+      "description": "Wants to get it. Readers with a single 'want to' state show this as planned."
+    },
+    "planned": {
+      "type": "token",
+      "description": "Means to read, play, watch, or listen to it: want to read, backlog, watchlist."
+    },
+    "inProgress": {
+      "type": "token",
+      "description": "Reading, playing, watching, or listening now."
+    },
+    "paused": {
+      "type": "token",
+      "description": "Started, set aside for now, expected to come back to. Readers without a paused state show this as inProgress."
+    },
+    "finished": {
+      "type": "token",
+      "description": "Got to the end, or is done with it."
+    },
+    "abandoned": {
+      "type": "token",
+      "description": "Stopped and doesn't mean to come back."
+    }
+  }
+}

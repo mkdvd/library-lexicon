@@ -1,0 +1,258 @@
+# Proposal: `community.lexicon.library.item`, a shared media library record
+
+A draft lexicon for a shared record of what people read, play, watch, and
+listen to. Started by postgame (games) in December 2026, for discussion with
+other ATProto media apps and the Lexicon Community.
+
+- Schemas: [`community.lexicon.library.item`](community/lexicon/library/item.json),
+  [`community.lexicon.library.defs`](community/lexicon/library/defs.json)
+- Examples: [`examples/`](examples/)
+- How to take part: [CONTRIBUTING.md](CONTRIBUTING.md). Open questions are
+  filed as issues; comment there or open a pull request.
+
+## The problem
+
+Several ATProto apps track what people read, play, and watch: Bookhive (books),
+Popfeed (books, films, TV, games, and more), postgame (games), and others. Each
+one stores "I'm reading this" or "I finished this" in its own namespace, with
+its own status words. So your reading list on one app is invisible to the
+next, and every new app has to learn every older app's format before it can
+show anything.
+
+The records are already close to each other:
+
+| | Bookhive `buzz.bookhive.book` | Popfeed `social.popfeed.feed.listItem` | postgame `at.postgame.game` |
+|---|---|---|---|
+| Status | `wantToRead`, `reading`, `finished`, `abandoned` (tokens) | `#backlog`, `#in_progress`, `#finished`, `#abandoned` on each item, plus the list's `listType` | `wishlisted`, `backlogged`, `playing`, `played` (+ how it ended) |
+| Rating | `stars` 1–10 | `rating` | `rating` 1–10 |
+| Dates | `startedAt`, `finishedAt` | `startedAt`, `completedAt` | `startedAt`, `finishedAt` |
+| Progress | `bookProgress` (percent, pages, chapters) | `bookProgress`, `watchedEpisodes` (season and episode) | none |
+| Rereads | `previousReads[]` | `isRevisit` | one entry per game |
+| Ownership | `owned` | none | `owned` |
+| Identity | `hiveId`, `identifiers` (ISBN, Goodreads), catalog `hiveBookUri` | `creativeWorkType` (closed enum) + `identifiers` (IMDb, ISBN, ASIN, IGDB, Steam, `hiveId`…) | IGDB id, Steam id, catalog at-uri |
+| Key | TID | TID | TID |
+
+The overlap is most of each record. This proposal is that overlap, made
+media-neutral, under `community.lexicon`.
+
+## What already exists
+
+**Popfeed's list item is the nearest thing to a shared record today.** It
+already covers many kinds of media, carries a status, IDs, dates, and
+progress, and more than one app writes it: Bookhive saves its lists as
+`social.popfeed.feed.list` / `listItem` records, and Popfeed's identifiers
+include Bookhive's `hiveId`. That's real interop, and this proposal should
+learn from it rather than compete with it.
+
+So why not adopt Popfeed's records as they are?
+
+- **Library and lists are mixed together.** A Popfeed list item is a work's
+  membership in one list, and status lives on that membership. "Where am I
+  with this book" and "this book is on my Best of 2026 list" are different
+  facts. When they share a record, a work on three lists has three statuses
+  that can disagree.
+- **The media types are a closed enum.** `creativeWorkType` is an `enum`, so
+  adding podcasts or board games means changing the schema, and older
+  validators reject the new value.
+- **Identifiers are fixed fields.** Each ID system is its own property
+  (`imdbId`, `isbn13`, …), so every new catalog needs a schema change.
+- **It's one app's namespace.** Shared records in `social.popfeed.*` change
+  when Popfeed changes them. A `community.lexicon` record has a public process,
+  which matters more once several apps depend on it.
+
+None of this is a criticism of Popfeed's design for Popfeed. We'd like Popfeed
+in the working group, and the field names here borrow from it where they can.
+
+Other collection-style records, for reference:
+
+- **Cartridge** (`games.gamesgamesgamesgames.feed.list` / `feed.listItem`):
+  game lists with a name, description, and catalog game URIs.
+- **Semble** (`network.cosmik.collection` / `collectionLink`): collections of
+  saved links and notes, with collaborators and a record for each addition,
+  a good model if shared lists come later.
+- **lexicon.community**: `bookmarks.bookmark` (one saved URL with tags) is the
+  closest; there's no list or collection record yet.
+
+## Why a shared record
+
+A shared library record belongs to the person, not to whichever app wrote it.
+
+- **Your library follows you.** Log a book in one app and a game in another,
+  and it's one library. Switch apps, use two at once, or outlive an app that
+  shuts down, and nothing needs importing.
+- **New apps start with data.** A new tracker, recap tool, or recommender can
+  show someone's library on day one, without learning every existing app's
+  format first.
+- **Cross-media views become possible.** "Everything I finished this year"
+  across books, games, and films, or a profile showing what you're reading and
+  playing, without a separate adapter for each app.
+- **Less translation code.** Apps that already read each other's records
+  (postgame reads Popfeed's, Cartridge reads Popfeed reviews) can drop those
+  adapters.
+- **Better aggregate data for everyone.** Trending, "who's reading this", and
+  recommendations can count entries from every app that writes the record, not
+  just their own users.
+- **Room to build on.** Reviews, lists, and likes can each be a separate record
+  that points at the same `subject`, instead of every app reinventing how to
+  name a work.
+
+## The record
+
+`community.lexicon.library.item`: one per person per work.
+
+| Field | | |
+|---|---|---|
+| `subject` | required | the work: `type` (book, videoGame, movie…), `title`, optional catalog `uri`, `identifiers[]` of `{scheme, value}`, plus `byline`, `year`, and `coverUrl` for display |
+| `status` | required | `#wishlisted`, `#planned`, `#inProgress`, `#paused`, `#finished`, `#abandoned` (open set) |
+| `rating` | | integer 1–10, 10 best (half stars × 2, as Bookhive and postgame already do) |
+| `startedAt`, `finishedAt` | | the current or most recent run |
+| `progress` | | `unit` (page, chapter, episode, track, minute), `current`, `total`, `percent`, `updatedAt` |
+| `owned` | | has a copy; omitted when unknown |
+| `history[]` | | earlier runs (rereads, rewatches, replays): `{status, startedAt, finishedAt}` |
+| `createdAt` | required | added to the library |
+| `updatedAt` | | last status change only, so feeds can show "started" and "finished" |
+
+Each status token names its fallback, so an app with fewer states still reads
+every record: `wishlisted` reads as `planned`, `paused` reads as
+`inProgress`. An app that writes only four states (like Bookhive) loses
+nothing.
+
+How existing apps map onto it:
+
+| This proposal | Bookhive | Popfeed | postgame |
+|---|---|---|---|
+| `wishlisted` | – | – | `wishlisted` |
+| `planned` | `wantToRead` | `#backlog` | `backlogged` |
+| `inProgress` | `reading` | `#in_progress` | `playing` |
+| `paused` | – | – | `backlogged` + shelved |
+| `finished` | `finished` | `#finished` | `played` (completed, mastered, retired) |
+| `abandoned` | `abandoned` | `#abandoned` | `played` + abandoned |
+
+### Example: a book
+
+```json
+{
+  "$type": "community.lexicon.library.item",
+  "subject": {
+    "type": "book",
+    "title": "Piranesi",
+    "byline": "Susanna Clarke",
+    "year": 2020,
+    "identifiers": [
+      { "scheme": "isbn13", "value": "9781635575637" },
+      { "scheme": "openLibraryWork", "value": "OL20893680W" }
+    ]
+  },
+  "status": "community.lexicon.library.item#inProgress",
+  "progress": { "unit": "page", "current": 112, "total": 272, "updatedAt": "2026-12-01T21:40:00Z" },
+  "owned": true,
+  "startedAt": "2026-11-28T20:00:00Z",
+  "createdAt": "2026-10-02T09:12:00Z",
+  "updatedAt": "2026-11-28T20:00:00Z"
+}
+```
+
+at `at://<did>/community.lexicon.library.item/isbn13:9781635575637`
+
+### Example: a game, replayed
+
+```json
+{
+  "$type": "community.lexicon.library.item",
+  "subject": {
+    "type": "videoGame",
+    "title": "The Witcher 3: Wild Hunt",
+    "byline": "CD Projekt Red",
+    "year": 2015,
+    "identifiers": [
+      { "scheme": "igdb", "value": "1942" },
+      { "scheme": "steam", "value": "292030" }
+    ]
+  },
+  "status": "community.lexicon.library.item#finished",
+  "rating": 9,
+  "startedAt": "2026-08-02T19:00:00Z",
+  "finishedAt": "2026-09-20T22:15:00Z",
+  "history": [
+    { "status": "community.lexicon.library.item#finished", "startedAt": "2019-01-03T18:00:00Z", "finishedAt": "2019-03-30T23:00:00Z" }
+  ],
+  "createdAt": "2019-01-03T18:00:00Z",
+  "updatedAt": "2026-09-20T22:15:00Z"
+}
+```
+
+at `at://<did>/community.lexicon.library.item/igdb:1942`
+
+## Rules for apps
+
+**Record key.** Two apps writing the same work should land on the same record,
+not make two. The key is `<scheme>:<value>` of the work's primary identifier
+for its type (`igdb:1942`, `isbn13:9781635575637`, `tmdbMovie:603`), which is
+a valid record key and readable in a URI. A work with none of the primary
+schemes gets a TID. Keys are best effort: readers MUST cope with two records
+for the same work and treat the one with the newest `updatedAt` as current.
+
+**Editing.** Read the record, change it, and write it back, keeping fields and
+values you don't recognise. Write with `swapRecord`, so that two apps editing at
+once get an error instead of silently overwriting each other.
+
+**Removing.** Removing a work from the library deletes the record.
+
+**Starting again.** Push the current run onto `history`, then set the status
+back to `inProgress` with a new `startedAt` and no `finishedAt`.
+
+**Identifiers.** Fill every identifier you know, and `title` and `coverUrl`,
+so another app can match and draw the item without a lookup.
+
+## Left out on purpose
+
+| | Why |
+|---|---|
+| Reviews and notes | Longer text with its own replies, likes, and moderation; better as its own record that points at the work or the library item. |
+| Lists and shelves | A separate record. Popfeed's `feed.list`, which Bookhive already writes, is the obvious starting point for a follow-up proposal: its list items could point at a `subject` or a library item instead of carrying their own status. |
+| Likes / favourites | `community.lexicon.interaction.like` exists, but takes a strongRef, so it can only like works that have a catalog record. |
+| Media-specific detail | e.g. postgame's "mastered" and "retired" endings, or a game being "ongoing" with no finish line. These stay in each app's own namespace (see question 5). |
+| Playtime, achievements, store ownership | Synced data from stores, not something a person states. |
+
+## Questions for the community
+
+1. **Is `wishlisted` worth keeping apart from `planned`?** Games and physical
+   books have a real "want to buy" versus "have it, haven't started". Bookhive
+   and Popfeed don't make the split. The fallback rule means it costs readers
+   nothing, but it's one more state to explain.
+2. **Primary identifier per type** (for the record key). Proposed: videoGame →
+   `igdb`, movie → `tmdbMovie`, tvShow → `tmdbTv`, album →
+   `musicbrainzReleaseGroup`, boardGame → `boardGameGeek`. Books are the hard
+   one: ISBNs are per edition, so a paperback and an ebook would get two
+   records. `openLibraryWork` is per work but fewer apps have it. Which should
+   books use?
+3. **One record or one per type?** One `library.item` with `subject.type` keeps
+   cross-media apps simple and lets a profile show "everything I finished this
+   year". Per-type records (`library.book`, `library.game`) would allow
+   type-specific fields. We lean towards one record.
+4. **Tokens or plain strings for status?** This draft uses tokens, like
+   `community.lexicon.calendar.rsvp` and Bookhive. Plain strings (`"finished"`)
+   are shorter and are what postgame writes today; Popfeed sits in between,
+   with short local refs (`"#finished"`).
+5. **App-specific detail.** Can an app add its own fields to the record (say
+   `at.postgame.outcome: "mastered"`), or should it keep them in a separate
+   record of its own with the same key? Extra fields are simpler; a separate
+   record avoids fields other apps might drop if they don't keep unknown
+   fields.
+6. **TV progress.** Is `unit: episode` with a `current` count enough, or do
+   shows need season and episode, the way Popfeed's `watchedEpisodes` does?
+7. **Cover images.** URL only, or also allow a blob (Bookhive stores covers as
+   blobs today)?
+8. **Start from Popfeed instead?** Would it be better to bring Popfeed's list
+   item into `community.lexicon`, split into a library record and a list
+   record, than to start from this draft? What would Popfeed and Bookhive
+   need for either path to be worth the switch?
+
+## What we're asking for
+
+- Feedback on the shape, especially from people building book, film, music,
+  and board game apps.
+- A TSC member willing to sponsor a working group, and one or two people to
+  join it. We'd love Bookhive and Popfeed in the room.
+- postgame will read and write this record if it's adopted, moving off
+  `at.postgame.game` with a one-time migration.

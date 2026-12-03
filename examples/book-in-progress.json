@@ -1,0 +1,30 @@
+{
+  "$type": "community.lexicon.library.item",
+  "subject": {
+    "type": "book",
+    "title": "Piranesi",
+    "byline": "Susanna Clarke",
+    "year": 2020,
+    "identifiers": [
+      {
+        "scheme": "isbn13",
+        "value": "9781635575637"
+      },
+      {
+        "scheme": "openLibraryWork",
+        "value": "OL20893680W"
+      }
+    ]
+  },
+  "status": "community.lexicon.library.item#inProgress",
+  "progress": {
+    "unit": "page",
+    "current": 112,
+    "total": 272,
+    "updatedAt": "2026-12-01T21:40:00Z"
+  },
+  "owned": true,
+  "startedAt": "2026-11-28T20:00:00Z",
+  "createdAt": "2026-10-02T09:12:00Z",
+  "updatedAt": "2026-11-28T20:00:00Z"
+}

@@ -1,0 +1,32 @@
+{
+  "$type": "community.lexicon.library.item",
+  "subject": {
+    "type": "videoGame",
+    "title": "The Witcher 3: Wild Hunt",
+    "byline": "CD Projekt Red",
+    "year": 2015,
+    "identifiers": [
+      {
+        "scheme": "igdb",
+        "value": "1942"
+      },
+      {
+        "scheme": "steam",
+        "value": "292030"
+      }
+    ]
+  },
+  "status": "community.lexicon.library.item#finished",
+  "rating": 9,
+  "startedAt": "2026-08-02T19:00:00Z",
+  "finishedAt": "2026-09-20T22:15:00Z",
+  "history": [
+    {
+      "status": "community.lexicon.library.item#finished",
+      "startedAt": "2019-01-03T18:00:00Z",
+      "finishedAt": "2019-03-30T23:00:00Z"
+    }
+  ],
+  "createdAt": "2019-01-03T18:00:00Z",
+  "updatedAt": "2026-09-20T22:15:00Z"
+}

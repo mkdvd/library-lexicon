@@ -1,0 +1,11 @@
+{
+  "name": "library-lexicon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate.mjs"
+  },
+  "devDependencies": {
+    "@atproto/lexicon": "^0.7.23"
+  }
+}
