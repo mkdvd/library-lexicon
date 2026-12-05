@@ -129,7 +129,7 @@ A shared library record belongs to the person, not to whichever app wrote it.
 | `owned` | | has a copy; omitted when unknown |
 | `history[]` | | earlier runs (rereads, rewatches, replays): `{status, startedAt, finishedAt}` |
 | `createdAt` | required | added to the library |
-| `updatedAt` | | last status change only, so feeds can show "started" and "finished" |
+| `statusChangedAt` | | last status change only, so feeds can show "started" and "finished" |
 
 Each status token names its fallback, so an app with fewer states still reads
 every record: `wishlisted` reads as `planned`, `paused` reads as
@@ -167,7 +167,7 @@ How existing apps map onto it:
   "owned": true,
   "startedAt": "2026-11-28T20:00:00Z",
   "createdAt": "2026-10-02T09:12:00Z",
-  "updatedAt": "2026-11-28T20:00:00Z"
+  "statusChangedAt": "2026-11-28T20:00:00Z"
 }
 ```
 
@@ -196,7 +196,7 @@ at `at://<did>/community.lexicon.library.item/isbn13:9781635575637`
     { "status": "community.lexicon.library.item#finished", "startedAt": "2019-01-03T18:00:00Z", "finishedAt": "2019-03-30T23:00:00Z" }
   ],
   "createdAt": "2019-01-03T18:00:00Z",
-  "updatedAt": "2026-09-20T22:15:00Z"
+  "statusChangedAt": "2026-09-20T22:15:00Z"
 }
 ```
 
@@ -209,7 +209,7 @@ not make two. The key is `<scheme>:<value>` of the work's primary identifier
 for its type (`igdb:1942`, `isbn13:9781635575637`, `tmdbMovie:603`), which is
 a valid record key and readable in a URI. A work with none of the primary
 schemes gets a TID. Keys are best effort: readers MUST cope with two records
-for the same work and treat the one with the newest `updatedAt` as current.
+for the same work and treat the one with the newest `statusChangedAt` as current.
 
 **Editing.** Read the record, change it, and write it back, keeping fields and
 values you don't recognise. Write with `swapRecord`, so that two apps editing at

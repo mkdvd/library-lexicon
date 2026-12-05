@@ -56,7 +56,7 @@
             "format": "datetime",
             "description": "When the work was added to the library."
           },
-          "updatedAt": {
+          "statusChangedAt": {
             "type": "string",
             "format": "datetime",
             "description": "When status last changed. Not bumped by other edits (rating, progress), so feeds can use it for 'started' and 'finished' events."
