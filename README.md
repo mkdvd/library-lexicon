@@ -245,7 +245,10 @@ so another app can match and draw the item without a lookup.
    one: ISBNs are per edition, so a paperback and an ebook would get two
    records. `openLibraryWork` is per work but fewer apps have it. Which should
    books use? And should games key on `igdb`, or on the Pentaract game record,
-   which carries IGDB and every store ID at once?
+   which carries IGDB and every store ID at once? We lean towards `igdb`:
+   every app that knows the game can work the key out on its own, with no
+   lookup, and it stays the same whether or not a catalog has the game yet.
+   The Pentaract record still belongs in `subject.uri` when there is one.
 3. **One record or one per type?** One `library.item` with `subject.type` keeps
    cross-media apps simple and lets a profile show "everything I finished this
    year". Per-type records (`library.book`, `library.game`) would allow
@@ -258,7 +261,9 @@ so another app can match and draw the item without a lookup.
    `at.postgame.outcome: "mastered"`), or should it keep them in a separate
    record of its own with the same key? Extra fields are simpler; a separate
    record avoids fields other apps might drop if they don't keep unknown
-   fields.
+   fields. We lean towards the separate record, which is how the
+   [AT Protocol product guidelines](https://atproto.com/guides/product-guidelines)
+   suggest extending a shared record.
 6. **TV progress.** Is `unit: episode` with a `current` count enough, or do
    shows need season and episode, the way Popfeed's `watchedEpisodes` does?
 7. **Cover images.** URL only, or also allow a blob (Bookhive stores covers as
