@@ -42,12 +42,12 @@
     "identifier": {
       "type": "object",
       "description": "One external identifier for a work.",
-      "required": ["scheme", "value"],
+      "required": ["issuer", "value"],
       "properties": {
-        "scheme": {
+        "issuer": {
           "type": "string",
           "maxLength": 64,
-          "description": "Which ID system the value belongs to. Open set; use lowerCamelCase for new schemes.",
+          "description": "Which ID system the value belongs to. Same field name and meaning as community.lexicon.media.book.defs#identifier. Open set.",
           "knownValues": [
             "isbn10", "isbn13", "openLibraryWork", "goodreads",
             "igdb", "steam", "gog",

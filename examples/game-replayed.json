@@ -7,11 +7,11 @@
     "year": 2015,
     "identifiers": [
       {
-        "scheme": "igdb",
+        "issuer": "igdb",
         "value": "1942"
       },
       {
-        "scheme": "steam",
+        "issuer": "steam",
         "value": "292030"
       }
     ]

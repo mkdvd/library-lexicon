@@ -7,11 +7,11 @@
     "year": 2020,
     "identifiers": [
       {
-        "scheme": "isbn13",
+        "issuer": "isbn13",
         "value": "9781635575637"
       },
       {
-        "scheme": "openLibraryWork",
+        "issuer": "openLibraryWork",
         "value": "OL20893680W"
       }
     ]

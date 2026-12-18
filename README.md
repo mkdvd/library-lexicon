@@ -82,7 +82,19 @@ work, so it complements this proposal more than it overlaps:
 What the Pentaract doesn't have is a play status: wishlisted, playing,
 finished, dropped. That's the part this record would add for games, and
 we'd want it to sit next to the Pentaract's records cleanly rather than
-duplicate them (see questions 2 and 9).
+duplicate them (see questions 2 and 11).
+
+**lexicon.community is already defining books.** It has published
+`community.lexicon.media.book.*`: an edition record, shared `defs` (including
+the `{issuer, value}` identifier and an `editionRef` other records can point
+at), search and resolve endpoints for catalogs, and a `review` record that
+carries the rating (1–20, rating-only reviews allowed). Reading status,
+progress, and shelves are being worked out in the
+[Shelving and Reading Status](https://discourse.atmosphere.community/t/shelving-and-reading-status/1464)
+thread, and lists overlap with the user-defined collections proposal linked
+from it. This proposal should fit into that work rather than sit beside it:
+a book's `subject` is the same thing as their `editionRef`, and most of the
+open questions below come up in that thread too.
 
 Other collection-style records, for reference:
 
@@ -121,7 +133,7 @@ A shared library record belongs to the person, not to whichever app wrote it.
 
 | Field | | |
 |---|---|---|
-| `subject` | required | the work: `type` (book, videoGame, movie…), `title`, optional catalog `uri`, `identifiers[]` of `{scheme, value}`, plus `byline`, `year`, and `coverUrl` for display |
+| `subject` | required | the work: `type` (book, videoGame, movie…), `title`, optional catalog `uri`, `identifiers[]` of `{issuer, value}` (the same shape as the published book defs), plus `byline`, `year`, and `coverUrl` for display |
 | `status` | required | `#wishlisted`, `#planned`, `#inProgress`, `#paused`, `#finished`, `#abandoned` (open set) |
 | `rating` | | integer 1–10, 10 best (half stars × 2, as Bookhive and Postgame already do) |
 | `startedAt`, `finishedAt` | | the current or most recent run |
@@ -158,8 +170,8 @@ How existing apps map onto it:
     "byline": "Susanna Clarke",
     "year": 2020,
     "identifiers": [
-      { "scheme": "isbn13", "value": "9781635575637" },
-      { "scheme": "openLibraryWork", "value": "OL20893680W" }
+      { "issuer": "isbn13", "value": "9781635575637" },
+      { "issuer": "openLibraryWork", "value": "OL20893680W" }
     ]
   },
   "status": "community.lexicon.library.item#inProgress",
@@ -184,8 +196,8 @@ at `at://<did>/community.lexicon.library.item/isbn13:9781635575637`
     "byline": "CD Projekt Red",
     "year": 2015,
     "identifiers": [
-      { "scheme": "igdb", "value": "1942" },
-      { "scheme": "steam", "value": "292030" }
+      { "issuer": "igdb", "value": "1942" },
+      { "issuer": "steam", "value": "292030" }
     ]
   },
   "status": "community.lexicon.library.item#finished",
@@ -205,10 +217,10 @@ at `at://<did>/community.lexicon.library.item/igdb:1942`
 ## Rules for apps
 
 **Record key.** Two apps writing the same work should land on the same record,
-not make two. The key is `<scheme>:<value>` of the work's primary identifier
+not make two. The key is `<issuer>:<value>` of the work's primary identifier
 for its type (`igdb:1942`, `isbn13:9781635575637`, `tmdbMovie:603`), which is
 a valid record key and readable in a URI. A work with none of the primary
-schemes gets a TID. Keys are best effort: readers MUST cope with two records
+issuers gets a TID. Keys are best effort: readers MUST cope with two records
 for the same work and treat the one with the newest `statusChangedAt` as current.
 
 **Editing.** Read the record, change it, and write it back, keeping fields and
@@ -244,7 +256,8 @@ so another app can match and draw the item without a lookup.
    `musicbrainzReleaseGroup`, boardGame → `boardGameGeek`. Books are the hard
    one: ISBNs are per edition, so a paperback and an ebook would get two
    records. `openLibraryWork` is per work but fewer apps have it. Which should
-   books use? And should games key on `igdb`, or on the Pentaract game record,
+   books use? The shelving thread leans towards status per edition and
+   progress per copy, which suggests books key on the edition. And should games key on `igdb`, or on the Pentaract game record,
    which carries IGDB and every store ID at once? We lean towards `igdb`:
    every app that knows the game can work the key out on its own, with no
    lookup, and it stays the same whether or not a catalog has the game yet.
@@ -252,7 +265,10 @@ so another app can match and draw the item without a lookup.
 3. **One record or one per type?** One `library.item` with `subject.type` keeps
    cross-media apps simple and lets a profile show "everything I finished this
    year". Per-type records (`library.book`, `library.game`) would allow
-   type-specific fields. We lean towards one record.
+   type-specific fields. We lean towards one record, but lexicon.community has
+   organised books by type (`community.lexicon.media.book.*`). So the choice
+   might really be one shared `community.lexicon.media.library.item`, or one
+   status record per type (books, games, films) that all share this shape.
 4. **Tokens or plain strings for status?** This draft uses tokens, like
    `community.lexicon.calendar.rsvp` and Bookhive. Plain strings (`"finished"`)
    are shorter and are what Postgame writes today; Popfeed sits in between,
@@ -264,20 +280,29 @@ so another app can match and draw the item without a lookup.
    fields. We lean towards the separate record, which is how the
    [AT Protocol product guidelines](https://atproto.com/guides/product-guidelines)
    suggest extending a shared record.
-6. **TV progress.** Is `unit: episode` with a `current` count enough, or do
+6. **Rating here or on a review?** The published book `review` and Popfeed's
+   `review` both carry the rating, and allow a rating with no text, while
+   this draft puts it on the library item (1–10, where the book review uses
+   1–20). One place is better than two. Should the library item drop
+   `rating`?
+7. **Progress in the same record?** The shelving thread is split: one view
+   is that a position synced every few minutes shouldn't rewrite the status,
+   the other that separate records can disagree ("20% read" but "want to
+   read"). This draft keeps them together, with `swapRecord` for safe writes.
+8. **TV progress.** Is `unit: episode` with a `current` count enough, or do
    shows need season and episode, the way Popfeed's `watchedEpisodes` does?
-7. **Cover images.** URL only, or also allow a blob (Bookhive stores covers as
+9. **Cover images.** URL only, or also allow a blob (Bookhive stores covers as
    blobs today)?
-8. **Start from Popfeed instead?** Would it be better to bring Popfeed's list
+10. **Start from Popfeed instead?** Would it be better to bring Popfeed's list
    item into `community.lexicon`, split into a library record and a list
    record, than to start from this draft? What would Popfeed and Bookhive
    need for either path to be worth the switch?
 
-9. **How should this fit with the Pentaract?** For games, should the
+11. **How should this fit with the Pentaract?** For games, should the
    library item always set `subject.uri` to a `games.gamesgamesgamesgames.game`
    record when one exists? Should `owned` defer to `actor.game` (a reader
    treats a verified ownership record as `owned: true`)? Should the identifier
-   schemes adopt the Pentaract's `externalIds` names (`epicGames`, `itchIo`,
+   issuers adopt the Pentaract's `externalIds` names (`epicGames`, `itchIo`,
    `playStation`, `xbox`, `nintendoEshop`…) so the two map one-to-one? Or would
    the Pentaract rather host the games status record in its own namespace,
    with this proposal covering other media?
@@ -287,6 +312,7 @@ so another app can match and draw the item without a lookup.
 - Feedback on the shape, especially from people building book, film, music,
   and gaming apps.
 - A TSC member willing to sponsor a working group, and one or two people to
-  join it. We'd love Bookhive, Popfeed, and the Pentaract in the room.
+  join it. We'd love Bookhive, Popfeed, and the Pentaract in the room, and
+  the people already working on books in the shelving thread.
 - Postgame will read and write this record if it's adopted, moving off
   `at.postgame.game` with a one-time migration.
