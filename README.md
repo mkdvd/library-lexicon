@@ -61,7 +61,7 @@ So why not adopt Popfeed's records as they are?
   which matters more once several apps depend on it.
 
 None of this is a criticism of Popfeed's design for Popfeed. We'd like Popfeed
-in the working group, and the field names here borrow from it where they can.
+in the conversation, and the field names here borrow from it where they can.
 
 **The Pentaract is the shared catalog for games.** The Pentaract
 ([gamesgamesgamesgames.games](https://gamesgamesgamesgames.games),
@@ -311,8 +311,8 @@ so another app can match and draw the item without a lookup.
 
 - Feedback on the shape, especially from people building book, film, music,
   and gaming apps.
-- A TSC member willing to sponsor a working group, and one or two people to
-  join it. We'd love Bookhive, Popfeed, and the Pentaract in the room, and
-  the people already working on books in the shelving thread.
+- Discussion on the [atmosphere community forum](https://discourse.atmosphere.community/),
+  alongside the books work in the shelving thread. We'd love Bookhive,
+  Popfeed, the Pentaract, and anyone else building these apps to weigh in.
 - Postgame will read and write this record if it's adopted, moving off
   `at.postgame.game` with a one-time migration.
